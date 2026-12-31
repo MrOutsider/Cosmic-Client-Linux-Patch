@@ -35,6 +35,73 @@ installed vanilla files, replace the WZ files with `cosmic-wz`, remove
 `HShield`, `ASPLnchr.exe`, `MapleStory.exe`, `Patcher.exe`, and copy
 `HeavenMS-localhost-WINDOW.exe` into the game directory).
 
+## Install the game into the Wine prefix
+
+These steps assume the layout above and that `CCLIENT` points to the first
+repository (`Cosmic-client`), which provides the installer, WZ files, and
+client executable.
+
+1. Set up the Wine prefix and run the original installer inside it:
+
+   ```sh
+   export PREFIX="$PWD/prefix"
+   export WINEPREFIX="$PREFIX"
+   export WINEDEBUG=-all
+
+   wine "$CCLIENT/MapleGlobal-v83-setup.exe"
+   ```
+
+   Install to the default location (`C:\Nexon\MapleStory`). On Linux this
+   is:
+
+   ```sh
+   export GAMEDIR="$PREFIX/drive_c/Nexon/MapleStory"
+   ```
+
+   If Wine's 32-bit system DLLs are missing from the prefix, seed them first:
+
+   ```sh
+   cp -a /usr/lib/wine/i386-windows/. "$PREFIX/drive_c/windows/syswow64/"
+   ```
+
+2. Delete the anti-cheat and unused original launcher/patcher files:
+
+   ```sh
+   # AhnLab HackShield anti-cheat
+   rm -rf "$GAMEDIR/HShield"
+
+   # Original launcher / patcher / unpatched client
+   rm -f "$GAMEDIR/ASPLnchr.exe"          "$GAMEDIR/MapleStory.exe"          "$GAMEDIR/Patcher.exe"
+   ```
+
+   The `HShield` directory is the anti-cheat (it contains HackShield files
+   such as `EHSvc.dll` and `V3Hunt.dll`). Removing the entire directory
+   removes the anti-cheat. If a root-level `v3hunt.dll` is present, it can
+   also be deleted.
+
+3. Replace the vanilla WZ files with the custom `cosmic-wz` files from the
+   first repository:
+
+   ```sh
+   cp -f "$CCLIENT"/cosmic-wz/*.wz "$GAMEDIR/"
+   ```
+
+4. Copy the unpatched client from the first repository and apply the patch:
+
+   ```sh
+   cp "$CCLIENT/HeavenMS-localhost-WINDOW.exe" "$GAMEDIR/"
+   python3 apply_client_patch.py "$GAMEDIR/HeavenMS-localhost-WINDOW.exe"
+   ```
+
+5. Run the client from the installed prefix directory:
+
+   ```sh
+   GAME_DIR="$GAMEDIR" ./run_client_example.sh
+   ```
+
+   Alternatively, copy the assembled `$GAMEDIR` contents into the sibling
+   `game/` directory and run `./run_client_example.sh` with no overrides.
+
 ## What the patch fixes
 
 The client is Themida-protected. During startup its protected code calls the
